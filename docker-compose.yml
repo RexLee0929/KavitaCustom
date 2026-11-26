@@ -1,17 +1,5 @@
-# Kavita Custom — 从源码构建并运行
-#
-#   docker compose up -d --build     # 首次 或 源码有改动
-#   docker compose logs -f           # 看日志
-#   docker compose down              # 停止（配置与数据库在 ./config 里，不会丢）
-#
-# 需要改的只有 volumes 第一行：把 /your/path/to/comics 换成你的漫画根目录。
-# 容器内固定路径：漫画 /comics、配置与数据库 /kavita/config、Web 端口 5000。
-
 services:
   kavita:
-    build:
-      context: .
-      dockerfile: Dockerfile
     image: kavita-custom:1.0.0.0
     container_name: kavita
     restart: unless-stopped
@@ -20,8 +8,8 @@ services:
     environment:
       - TZ=Asia/Shanghai
     volumes:
-      - /your/path/to/comics:/comics
-      - ./config:/kavita/config
+      - "/opt/kavita/comics:/comics"
+      - "./config:/kavita/config"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:5000/api/health"]
       interval: 30s
