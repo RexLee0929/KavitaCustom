@@ -549,3 +549,6 @@ Kavita.Server/config/appsettings.*.json
 
 # Old installs might have this as a default location
 API/config/bookmarks/
+
+# Docker compose: 运行时生成的配置目录（数据库/备份/日志），不进版本库
+/config/
