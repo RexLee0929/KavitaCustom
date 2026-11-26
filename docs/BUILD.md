@@ -1,6 +1,6 @@
 # 构建与部署指南
 
-本文记录 Kavita Custom v1.0.0.0 的构建方式。当前发布目标仅覆盖 **linux-x64**。
+本文记录 Kavita Custom v1.0.0.0 的构建方式。Docker 镜像固定为 **linux/amd64**；本地发布脚本可指定其他 RID（如 `win-x64`）。
 
 仓库只包含源码：不存放发布压缩包、不存放 `node_modules`、`wwwroot`、`_output` 等构建产物。
 
@@ -28,7 +28,7 @@ bash build-custom.sh linux-x64     # 省略参数时默认 linux-x64
 2. 在 `UI/Web/` 执行 `npm run prod`（含语言缓存预处理与压缩）。
 3. 将 `UI/Web/dist/browser/*` 覆盖复制到 `Kavita.Server/wwwroot/`。
 4. `dotnet publish Kavita.Server -c Release -r linux-x64 --self-contained`，输出到**仓库外**的 `../_output/linux-x64/Kavita/`。
-5. 删除 `BuildHost-net472`、`BuildHost-netcore`、`config/cache-long`，复制 `INSTALL.txt` 与 `LICENSE`，可执行文件改名为 `Kavita`，并生成 `config/appsettings-init.json`。
+5. 删除 `BuildHost-net472`、`BuildHost-netcore`、`config/cache-long`，复制 `INSTALL.txt` 与 `LICENSE`，把 `Kavita.Server` 改名为 `Kavita`（Windows 产物为 `Kavita.exe`），并生成 `config/appsettings-init.json`。
 6. 打包为 `../_output/kavita-linux-x64.tar.gz`。
 
 发布包顶层为 `Kavita/`，包含可执行文件、程序集、`wwwroot/`、`I18N/`、`EmailTemplates/` 与 `config/appsettings-init.json`。
@@ -55,7 +55,7 @@ docker build -t kavita-custom:1.0.0.0 .
 docker build -t kavita-custom:1.0.0.0 https://github.com/RexLee0929/KavitaCustom.git#main
 ```
 
-`.dockerignore` 排除了 `.git`、`node_modules`、`dist`、`wwwroot`、`_output`、`bin`/`obj`，因此构建上下文只含源码。
+`.dockerignore` 排除了 `.git`、`node_modules`、`dist`、`wwwroot`、`_output`、`bin`/`obj`、`/config` 与 `*.db*` 等文件，确保 compose 生成的配置和数据库不会进入构建上下文或提交到仓库。
 
 镜像要点：
 
@@ -66,24 +66,40 @@ docker build -t kavita-custom:1.0.0.0 https://github.com/RexLee0929/KavitaCustom
 
 ## 4. 运行容器
 
+容器固定使用 `/comics`（漫画库根目录）、`/kavita/config`（配置、数据库与日志）和端口 `5000`。
+
+不使用 compose 时：
+
 ```bash
-docker run -d --name kavita-custom \
+docker run -d --name kavita \
+  --restart unless-stopped \
   -p 5000:5000 \
-  -v /path/to/manga:/manga \
-  -v /path/to/kavita-config:/kavita/config \
+  -v D:/comics:/comics \
+  -v D:/docker/kavita/config:/kavita/config \
   -e TZ=Asia/Shanghai \
   kavita-custom:1.0.0.0
 ```
 
-或使用 `docker-compose.yml`（先修改挂载路径）：
+Windows 主机请使用 `D:/...` 形式的绝对路径；Bash/WSL 可用 `$PWD/config`，PowerShell 请写实际路径。端口冲突时修改映射左侧（如 `"5055:5000"`），容器内始终为 `5000`。
+
+仓库根目录提供两份 compose，按场景二选一：
+
+| 文件 | 用途 | 命令 |
+| --- | --- | --- |
+| `docker-compose.yml` | 从源码构建并运行，适合首次部署或源码改动后 | `docker compose up -d --build` |
+| `docker-compose.reference.yml` | 镜像已存在时只启动容器 | `docker compose -f docker-compose.reference.yml up -d` |
+
+启动前需修改挂载路径：`docker-compose.yml` 改 `volumes` 第一行；参考配置还需按需修改 `image` 名与两个宿主机路径。容器以 root 运行，挂载目录无需预先调整属主；配置目录建议放在 SSD 上。
+
+常用运维命令（默认 `docker-compose.yml`）：
 
 ```bash
+docker compose logs -f
+docker compose down
 docker compose up -d --build
 ```
 
-- `/manga` 是媒体库根目录的挂载点，路径按实际部署修改。
-- `/kavita/config` 保存配置、数据库与生成缓存；重建或升级容器时务必沿用同一目录。
-- 首次登录后，按 [定制功能与使用指南](FEATURES.md) 新建 `Manga (Custom By Rex)` 库并扫描。
+首次登录后，按 [定制功能与使用指南](FEATURES.md) 新建 `Manga (Custom By Rex)` 库并指向 `/comics`，再执行扫描。
 
 ## 5. 升级与回退
 

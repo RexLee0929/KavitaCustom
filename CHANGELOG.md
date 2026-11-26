@@ -28,7 +28,9 @@
 - 系列、卷、话详情页增加返回按钮。（`f9cba95`、`922cae0`）
 - 标题渲染：特殊话优先使用 ComicInfo 标题，占位卷名不再前缀到标题；`MangaCustom` 的无话号章节在具名卷下追加「单卷本」标识。（`67861f7`）
 - 语言显示名由通用文件名改为 `Chinese (Custom by Rex)`。（`ab95d6c`）
-- 构建脚本改为仓库根目录下的 `build-custom.sh`：前端构建后覆盖 `wwwroot`，跳过 `npm ci` 以适配本机依赖管理；最终产出 linux-x64 自包含发布包。
+- 构建脚本改为仓库根目录下的 `build-custom.sh`：仅在缺少 `node_modules` 时执行 `npm ci --legacy-peer-deps`，前端构建后覆盖 `wwwroot`，产物输出到仓库外的 `../_output`；默认 linux-x64，可指定其他 RID。（`8311edd`）
+- 仓库改为纯源码树：移除上游 CI 配置与发布产物，新增 `.dockerignore` 排除依赖、构建产物、配置与数据库；Docker 镜像改为从源码多阶段构建。（`8311edd`、`ff60397`）
+- `docker-compose.yml` 按部署规范对齐：容器名 `kavita`、漫画挂载 `/comics`、配置挂载 `./config`、`TZ=Asia/Shanghai`；新增不含 build 段的 `docker-compose.reference.yml`。（`ea58807`）
 
 ### 修复
 
@@ -38,7 +40,9 @@
 - 补齐 `MangaCustom` 在侧边栏图标、实体标题等穷举分支中的处理，修复编译错误。（`d167dbf`）
 - 替换 7 个上游失效翻译引用为直接中文文案。（`ff158d7`）
 - 外部 ID 解析支持以空格分隔的 WebLinks 字符串。（`b13a705`）
+- Dockerfile 改为从源码目录复制 `appsettings.json`（publish 输出不含该文件），并将 apphost `Kavita.Server` 改名为 `Kavita`。（`ff60397`）
+- 将 compose 生成的 `/config` 目录加入 `.gitignore` 与 `.dockerignore`，避免数据库和日志被提交或进入构建上下文。（`374a18f`）
 
 ### 文档
 
-- 新增分叉版 `README.md`、`docs/FEATURES.md`、`docs/BUILD.md` 与本文件，统一版本口径、侧车字段、库开关默认值与构建/镜像流程。
+- 新增分叉版 `README.md`、`docs/FEATURES.md`、`docs/BUILD.md` 与本文件，统一版本口径、侧车字段、库开关默认值与构建/镜像流程；后续补全 README 的两份 compose 用法、容器路径约定与 Windows 绝对路径注意事项，修正 docker run 示例中的配置挂载为绝对路径，并为功能文档增加部署后验证清单。（`8311edd`、`ea58807`、`c13113f`）

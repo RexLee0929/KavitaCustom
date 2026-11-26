@@ -552,3 +552,6 @@ API/config/bookmarks/
 
 # Docker compose: 运行时生成的配置目录（数据库/备份/日志），不进版本库
 /config/
+
+# 根级 releases/ 存放发布说明，与 .NET 构建产物约定的 [Rr]eleases/ 同名，需显式放行
+!/releases/

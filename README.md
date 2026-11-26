@@ -18,43 +18,67 @@ Kavita Custom 保留 Kavita 的服务端与阅读器能力，针对中文漫画�
 
 ## 快速开始
 
-### 使用 Docker（推荐）
+### 容器部署（推荐）
 
-仓库只保存源码，**不包含任何发布压缩包**。镜像在构建阶段拉取源码、编译前端与后端，产物直接进入运行镜像。
+仓库只保存源码，**不包含任何发布压缩包**。Dockerfile 采用多阶段构建，在镜像内完成前端与后端编译，产物直接进入运行镜像；仅支持 `linux/amd64`。
 
 ```bash
-# 方式一：本地源码构建
+# 本地源码构建
 docker build -t kavita-custom:1.0.0.0 .
 
-# 方式二：让 Docker 直接拉取 GitHub 源码构建（无需先克隆）
+# 或直接拉取 GitHub 源码构建（无需先克隆）
 docker build -t kavita-custom:1.0.0.0 https://github.com/RexLee0929/KavitaCustom.git#main
+```
 
+仓库根目录提供两份 compose，按场景二选一：
+
+| 文件 | 适用场景 | 命令 |
+| --- | --- | --- |
+| `docker-compose.yml` | 从源码构建并运行，适合首次部署或源码有改动 | `docker compose up -d --build` |
+| `docker-compose.reference.yml` | 镜像已存在（本地构建、`docker load` 或私有仓库），只启动容器 | `docker compose -f docker-compose.reference.yml up -d` |
+
+使用前先修改 compose 中的挂载路径：`docker-compose.yml` 改 `volumes` 第一行；参考配置还需按需修改 `image` 名与两个宿主机路径。
+
+容器内固定路径与端口：
+
+| 容器内路径/端口 | 用途 |
+| --- | --- |
+| `/comics` | 漫画库根目录，对应宿主机漫画目录 |
+| `/kavita/config` | 配置、数据库、备份与日志，必须持久化 |
+| `5000` | Web 服务端口 |
+
+不使用 compose 时，可直接运行容器（路径请替换为实际绝对路径）：
+
+```bash
 docker run -d --name kavita \
   --restart unless-stopped \
   -p 5000:5000 \
-  -v /your/path/to/comics:/comics \
-  -v "$PWD/config:/kavita/config" \
+  -v D:/comics:/comics \
+  -v D:/docker/kavita/config:/kavita/config \
   -e TZ=Asia/Shanghai \
   kavita-custom:1.0.0.0
 ```
 
-也可以直接用 compose（仓库根目录已备好两份）：
+Windows 主机请使用 `D:/...` 形式的绝对路径；`/your/path/to/comics` 仅为占位符。Bash/WSL 下可用 `$PWD/config`，PowerShell 请写成实际绝对路径。端口冲突时修改映射左侧，例如 `"5055:5000"`，容器内始终是 `5000`。
+
+容器首次启动时，若 `/kavita/config` 为空，会从镜像内的 `/tmp/config/appsettings.json` 生成配置。数据库、设置与缓存均位于挂载目录，升级或回退前请备份该目录。容器以 root 运行，挂载目录无需预先调整属主；配置目录建议放在 SSD 上。
+
+常用运维命令：
 
 ```bash
-docker compose up -d --build                                # docker-compose.yml：从源码构建后运行
-docker compose -f docker-compose.reference.yml up -d        # 参考配置：镜像已存在时只起容器
+docker compose logs -f          # 查看日志
+docker compose down             # 停止容器，配置与数据库保留在 ./config
+docker compose up -d --build    # 源码改动后重建并启动
 ```
 
-容器内固定路径：漫画 `/comics`、配置与数据库 `/kavita/config`、Web 端口 `5000`。
-
-容器首次启动时，若 `/kavita/config` 为空，会从镜像内的 `/tmp/config/appsettings.json` 生成配置。数据库、设置与缓存均位于挂载的配置目录，升级前请备份该目录。
+部署后访问 `http://localhost:5000`，新建 `Manga (Custom By Rex)` 库并指向 `/comics`，再按 [定制功能与使用指南](docs/FEATURES.md) 放置 `series.json` 与封面侧车、执行扫描并验证效果。
 
 ### 从源码构建发布包
 
 需要 .NET 10 SDK、Node 24。在仓库根目录执行：
 
 ```bash
-bash build-custom.sh linux-x64
+bash build-custom.sh linux-x64     # 也可指定 win-x64 等 RID
 ```
 
 前端依赖缺失时脚本会自动执行 `npm ci --legacy-peer-deps`；已有 `UI/Web/node_modules` 则直接复用。产物写到**仓库外**的 `../_output/kavita-linux-x64.tar.gz`（仓库内不产生构建产物）。详细步骤见 [构建与部署指南](docs/BUILD.md)。
