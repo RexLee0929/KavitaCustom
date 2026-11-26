@@ -1,0 +1,41 @@
+# Kavita Custom — 参考配置（镜像已存在时使用，不含 build 段）
+#
+# 适用场景：镜像已经在别处构建好（docker load / 私有 registry / 或先执行过一次
+# `docker build -t kavita-custom:1.0.0.0 .`），此后只需要起容器。
+# 与仓库根目录的 docker-compose.yml 等价，区别只是不做源码构建。
+#
+# 用法：
+#   docker compose -f docker-compose.reference.yml up -d
+#
+# 需要改的：image 名（如果你打过别的 tag）、两个 volumes 的宿主机路径。
+
+services:
+  kavita:
+    image: kavita-custom:1.0.0.0
+    container_name: kavita
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      # 漫画库（只读也能用，Kavita 不会写漫画目录；保留读写是为了让扫描器
+      # 能读取所有权限位下的文件）
+      - /volume1/comics:/comics
+      # 配置 + 数据库 + 备份 + 日志，必须持久化，升级前先备份这个目录
+      - /volume1/docker/kavita/config:/kavita/config
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
+
+# 备注
+# - 想「拉源码直接构建」而不先克隆，把上面 image 那行换成：
+#     build:
+#       context: https://github.com/RexLee0929/KavitaCustom.git#main
+#   再执行 docker compose -f docker-compose.reference.yml up -d --build
+# - 容器以 root 运行（entrypoint 里的 PUID/PGID 逻辑已被上游注释掉），
+#   挂载目录的属主不必预先调整；但 config 目录建议放在 SSD 上，数据库写入较频繁。
+# - 端口冲突时改左边：`"5055:5000"`，容器内始终是 5000。

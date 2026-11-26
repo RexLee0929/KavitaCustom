@@ -29,15 +29,23 @@ docker build -t kavita-custom:1.0.0.0 .
 # 方式二：让 Docker 直接拉取 GitHub 源码构建（无需先克隆）
 docker build -t kavita-custom:1.0.0.0 https://github.com/RexLee0929/KavitaCustom.git#main
 
-docker run -d --name kavita-custom \
+docker run -d --name kavita \
+  --restart unless-stopped \
   -p 5000:5000 \
-  -v /path/to/manga:/manga \
-  -v /path/to/kavita-config:/kavita/config \
+  -v /your/path/to/comics:/comics \
+  -v ./config:/kavita/config \
   -e TZ=Asia/Shanghai \
   kavita-custom:1.0.0.0
 ```
 
-也可用仓库根目录的 `docker-compose.yml`：改好挂载路径后执行 `docker compose up -d --build`。
+也可以直接用 compose（仓库根目录已备好两份）：
+
+```bash
+docker compose up -d --build                                # docker-compose.yml：从源码构建后运行
+docker compose -f docker-compose.reference.yml up -d        # 参考配置：镜像已存在时只起容器
+```
+
+容器内固定路径：漫画 `/comics`、配置与数据库 `/kavita/config`、Web 端口 `5000`。
 
 容器首次启动时，若 `/kavita/config` 为空，会从镜像内的 `/tmp/config/appsettings.json` 生成配置。数据库、设置与缓存均位于挂载的配置目录，升级前请备份该目录。
 
