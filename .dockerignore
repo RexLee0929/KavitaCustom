@@ -1,0 +1,15 @@
+# 构建上下文瘦身：只保留源码，构建产物/依赖/历史都不进 Docker
+.git
+.gitignore
+_output
+**/bin
+**/obj
+**/node_modules
+UI/Web/dist
+Kavita.Server/wwwroot
+.vs
+.vscode
+**/*.user
+**/*.db
+**/*.db-shm
+**/*.db-wal
