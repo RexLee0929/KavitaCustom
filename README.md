@@ -33,7 +33,7 @@ docker run -d --name kavita \
   --restart unless-stopped \
   -p 5000:5000 \
   -v /your/path/to/comics:/comics \
-  -v ./config:/kavita/config \
+  -v "$PWD/config:/kavita/config" \
   -e TZ=Asia/Shanghai \
   kavita-custom:1.0.0.0
 ```
